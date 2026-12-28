@@ -80,6 +80,7 @@ class TxtReaderService {
     this.chapters = [];
     const lines = text.split(/\r?\n/);
     let charIndex = 0;
+    const lineBreaks = text.matchAll(/\r?\n/g);
     let lastChapter = null;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -99,7 +100,8 @@ class TxtReaderService {
           lastChapter = ch;
         }
       }
-      charIndex += line.length + 1; // +1 换行符
+      const nextBreak = lineBreaks.next().value;
+      if (nextBreak) charIndex = nextBreak.index + nextBreak[0].length;
     }
   }
 

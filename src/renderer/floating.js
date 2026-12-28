@@ -25,10 +25,6 @@
   // 当前阅读位置（字符偏移）
   let charOffset = 0;
 
-  // 分页缓存
-  let pages = [];              // [{start, end}]
-  let currentPage = 0;
-
   // 动画
   let rafId = null;
   let lastTs = 0;
@@ -78,8 +74,7 @@
         info = { chapters: chapters };
         bookmarks = (await api.getBookmarks()) || {};
         const prog = settings.progress;
-        if (prog && prog.offset) charOffset = prog.offset;
-        rebuildPages();
+        setReadingOffset(prog?.offset);
         render();
         renderChapterList();
       }
@@ -89,7 +84,7 @@
       bindControls();
       bindEvents();
       try {
-        line1.textContent = '拖入 TXT 文件开始阅读';
+        setLineText(line1, '拖入 TXT 文件开始阅读');
       } catch (e) {}
     }
   }
@@ -216,59 +211,15 @@
   }
 
   // ---- 分页构建 ----
-  function rebuildPages() {
-    pages = [];
-    if (!text) return;
-    const pageLen = settings.reading.pageLength || 80;
-    const paragraphs = text.split(/\r?\n/);
-    let buf = '';
-    let start = 0;
-    let idx = 0;
-    for (const p of paragraphs) {
-      if (p.length === 0) {
-        if (buf.length > 0) {
-          pages.push({ start, end: idx, text: buf });
-          buf = '';
-        }
-        idx += 1;
-        continue;
-      }
-      const chunk = buf + (buf ? ' ' : '') + p;
-      if (chunk.length >= pageLen && buf.length > 0) {
-        pages.push({ start, end: idx - (buf ? buf.length + 1 : 0), text: buf });
-        buf = p;
-        start = idx;
-      } else {
-        buf = chunk;
-      }
-      idx += p.length + 1;
-    }
-    if (buf.length > 0) {
-      pages.push({ start, end: text.length, text: buf });
-    }
-    locatePage(charOffset);
-  }
-
-  function locatePage(offset) {
-    currentPage = 0;
-    for (let i = 0; i < pages.length; i++) {
-      if (pages[i].end >= offset) {
-        currentPage = i;
-        break;
-      }
-      if (i === pages.length - 1) currentPage = i;
-    }
-  }
-
   // ---- 渲染 ----
   function render() {
     if (!text) {
-      line1.textContent = '拖入 TXT 文件开始阅读';
-      line2.textContent = '';
+      setLineText(line1, '拖入 TXT 文件开始阅读');
+      setLineText(line2, '');
       return;
     }
     if (mode === 'page') {
-      renderPageMode();
+      renderLines(charOffset);
     } else if (mode === 'vertical') {
       renderVerticalMode();
     } else {
@@ -289,30 +240,48 @@
     return 20;
   }
 
-  // 当前一次翻页/滚动的步进字符数（单行=每行字数，双行=两倍）
-  function getStepChars() {
-    return getCharsPerLine() * (singleLine ? 1 : 2);
+  function setReadingOffset(offset) {
+    charOffset = Math.max(0, Math.min(Math.floor(offset || 0), Math.max(0, text.length - 1)));
+    if (charOffset > 0 && isLowSurrogate(charOffset)) charOffset--;
   }
 
-  // 统一渲染当前 charOffset 处的文字到 line1 / line2
-  // 规则：单行取 [o, o+cpl)，双行取两行 [o, o+cpl) 与 [o+cpl, o+2*cpl)
-  // 保证整行完整显示（不裁字），翻页按此步进即可连贯衔接
-  function renderLines(o) {
-    const cpl = getCharsPerLine();
-    const start = Math.max(0, Math.floor(o));
-    const end = text.length;
-    if (start >= end) {
-      line1.textContent = ' ';
-      line2.textContent = '';
-      return;
+  function isLowSurrogate(offset) {
+    const code = text.charCodeAt(offset);
+    return code >= 0xDC00 && code <= 0xDFFF;
+  }
+
+  function advanceOffset(offset, count) {
+    while (count-- > 0 && offset < text.length) {
+      offset += isLowSurrogate(offset + 1) ? 2 : 1;
     }
-    // 取当前行块，但不超过文本末尾（末尾不足一行时显示剩余部分）
-    const seg1 = text.slice(start, Math.min(start + cpl, end));
-    line1.textContent = seg1 || ' ';
-    if (!singleLine) {
-      const seg2 = text.slice(Math.min(start + cpl, end), Math.min(start + cpl * 2, end));
-      line2.textContent = seg2 || ' ';
+    return offset;
+  }
+
+  function getScreenLength() {
+    const capacity = getCharsPerLine() * (singleLine ? 1 : 2);
+    const pageLimit = Math.floor(Number(settings.reading.pageLength)) || 80;
+    return mode === 'page' ? Math.min(capacity, Math.max(1, pageLimit)) : capacity;
+  }
+
+  function setLineText(line, content) {
+    const span = line.firstElementChild;
+    span.textContent = content;
+    span.style.transform = '';
+    const width = span.getBoundingClientRect().width;
+    if (width > line.clientWidth && line.clientWidth > 0) {
+      span.style.transform = 'scaleX(' + line.clientWidth / width + ')';
     }
+  }
+
+  function renderLines(offset) {
+    let start = Math.max(0, Math.floor(offset));
+    if (start > 0 && isLowSurrogate(start)) start--;
+    const screenLength = getScreenLength();
+    const firstLineLength = Math.min(getCharsPerLine(), screenLength);
+    const middle = advanceOffset(start, firstLineLength);
+    const end = advanceOffset(middle, screenLength - firstLineLength);
+    setLineText(line1, text.slice(start, middle));
+    setLineText(line2, text.slice(middle, end));
   }
 
   // ---- 切换动画（作用于分页/手动翻页的文字替换） ----
@@ -357,39 +326,13 @@
       charOffset += deltaChars;
       if (charOffset >= text.length) charOffset = 0;
       if (Math.floor(charOffset) !== Math.floor(prevOffset)) {
-        const cpl = getCharsPerLine();
-        const o = Math.floor(charOffset);
-        line1.textContent = text.slice(o, o + cpl) || ' ';
-        if (!singleLine) {
-          line2.textContent = text.slice(o + cpl, o + cpl * 2) || ' ';
-        }
+        renderLines(Math.floor(charOffset));
         updateProgress();
       }
       rafId = requestAnimationFrame(step);
     }
     lastTs = 0;
     rafId = requestAnimationFrame(step);
-  }
-
-  // 模式 B：定时分页
-  function renderPageMode(animate = false) {
-    if (!pages.length) { line1.textContent = '（无内容）'; return; }
-    const page = pages[currentPage] || pages[0];
-    const content = page.text || '';
-    const cpl = getCharsPerLine();
-    const draw = () => {
-      if (singleLine) {
-        line1.textContent = content.slice(0, cpl);
-        line2.textContent = '';
-      } else {
-        line1.textContent = content.slice(0, cpl);
-        line2.textContent = content.slice(cpl, cpl * 2);
-      }
-    };
-    if (animate) applyTransition(draw);
-    else draw();
-    charOffset = page.start;
-    updateProgress();
   }
 
   // 模式 C：纵向滚动
@@ -415,12 +358,7 @@
       charOffset += deltaChars;
       if (charOffset >= text.length) charOffset = 0;
       if (Math.floor(charOffset) !== Math.floor(prev)) {
-        const cpl = getCharsPerLine();
-        const o = Math.floor(charOffset);
-        line1.textContent = text.slice(o, o + cpl) || ' ';
-        if (!singleLine) {
-          line2.textContent = text.slice(o + cpl, o + cpl * 2) || ' ';
-        }
+        renderLines(Math.floor(charOffset));
         updateProgress();
       }
       rafId = requestAnimationFrame(step);
@@ -431,29 +369,34 @@
 
   // ---- 手动翻页 ----
   function nextPage() {
-    stopAnimation();
-    if (mode === 'page') {
-      currentPage = Math.min(currentPage + 1, pages.length - 1);
-      renderPageMode(true);
-    } else {
-      const step = getStepChars();
-      charOffset = Math.min(charOffset + step, Math.max(0, text.length - step));
-      applyTransition(() => render());
-      updateProgress();
-    }
+    turnPage(true);
   }
 
   function prevPage() {
-    stopAnimation();
-    if (mode === 'page') {
-      currentPage = Math.max(currentPage - 1, 0);
-      renderPageMode(true);
+    turnPage(false);
+  }
+
+  function turnPage(forward) {
+    if (!text) return false;
+    let start = Math.floor(charOffset);
+    if (start > 0 && isLowSurrogate(start)) start--;
+    let target = start;
+    const length = getScreenLength();
+    if (forward) {
+      target = advanceOffset(start, length);
+      if (target >= text.length) return false;
     } else {
-      const step = getStepChars();
-      charOffset = Math.max(charOffset - step, 0);
-      applyTransition(() => render());
-      updateProgress();
+      for (let remaining = length; remaining > 0 && target > 0; remaining--) {
+        target--;
+        if (target > 0 && isLowSurrogate(target)) target--;
+      }
+      if (target === start) return false;
     }
+    stopAnimation();
+    charOffset = target;
+    applyTransition(render);
+    updateProgress();
+    return true;
   }
 
   // ---- 上下滚动（垂直滚动 scroll-view，用于内容超宽换行后的浏览） ----
@@ -493,11 +436,7 @@
     const interval = settings.reading.pageInterval || 4000;
     pageTimer = setTimeout(function tick() {
       if (!playing || mode !== 'page') { pageTimer = null; return; }
-      if (currentPage < pages.length - 1) {
-        currentPage++;
-        renderPageMode(true);
-      } else {
-        // 到末尾停止
+      if (!turnPage(true)) {
         setPlaying(false);
         return;
       }
@@ -516,10 +455,7 @@
     mode = order[(i + 1) % order.length];
     stopAnimation();
     stopPageTimer();
-    if (mode === 'page') {
-      locatePage(charOffset);
-      if (playing) startPageTimer();
-    }
+    if (playing) startPageTimer();
     render();
     showTip('模式：' + ({ scroll: '横向滚动', page: '定时分页', vertical: '纵向提词器' }[mode]));
     api.updateSettings('reading', { mode });
@@ -550,8 +486,7 @@
   function jumpToChapter(index) {
     if (!chapters || !chapters[index]) return;
     stopAnimation();
-    charOffset = chapters[index].charIndex;
-    if (mode === 'page') locatePage(charOffset);
+    setReadingOffset(chapters[index].charIndex);
     render();
     updateProgress();
     showTip('已跳转到：' + chapters[index].title);
@@ -742,7 +677,8 @@
     document.addEventListener('wheel', (e) => {
       if (clickThrough || !windowFocused) return;
       e.preventDefault();
-      if (e.deltaY > 0) nextPage(); else prevPage();
+      if (e.deltaY > 0) nextPage();
+      else if (e.deltaY < 0) prevPage();
     }, { passive: false });
 
     // 键盘
@@ -764,8 +700,7 @@
       const chs = await api.getChapters();
       chapters = chs || [];
       info = { chapters: chapters, filePath: data.info && data.info.filePath };
-      if (data.progress && data.progress.offset) charOffset = data.progress.offset;
-      rebuildPages();
+      setReadingOffset(data.progress?.offset);
       render();
       renderChapterList();
       showTip('已加载：' + (info.filePath || '').split(/[\\/]/).pop());
@@ -776,15 +711,19 @@
       clickThrough = ct;
       showTip(ct ? '已开启鼠标穿透（按 Esc 退出）' : '已关闭鼠标穿透');
     });
-    api.on('settings:window', (v) => applyWindowSettings(v));
+    api.on('settings:window', (v) => {
+      const wasSingleLine = singleLine;
+      applyWindowSettings(v);
+      if (singleLine !== wasSingleLine) render();
+    });
     api.on('settings:text', (v) => {
       applyTextSettings(v);
       render();
     });
     api.on('settings:reading', (v) => {
       applyReadingSettings(v);
-      rebuildPages();
       render();
+      if (playing) startPageTimer();
     });
     api.on('hotkey:toggle-mode', () => toggleMode());
     api.on('hotkey:prev', () => prevPage());
@@ -796,8 +735,7 @@
     api.on('jump:offset', (offset) => {
       if (typeof offset === 'number') {
         stopAnimation();
-        charOffset = Math.max(0, Math.min(offset, Math.max(0, text.length - 1)));
-        if (mode === 'page') locatePage(charOffset);
+        setReadingOffset(offset);
         render();
         updateProgress();
         highlightCurrentChapter();
@@ -806,7 +744,7 @@
 
     // 窗口尺寸变化时重新估算
     window.addEventListener('resize', () => {
-      if (mode !== 'page') render();
+      render();
     });
   }
 

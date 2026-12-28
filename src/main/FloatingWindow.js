@@ -138,7 +138,10 @@ class FloatingWindow {
     const lines = singleLine ? 1 : 2;
 
     // 文字区域宽度 = 每行字数 × 单字符宽度
+    // 加安全余量：字体实际 advance width 略大于 fontSize，letter-spacing 也会在末字符后生效，
+    // 预留 ~2% + 8px 余量，避免行尾文字被窗口边缘裁切导致"漏字"。
     let textWidth = charsPerLine * charWidth;
+    textWidth = Math.ceil(textWidth * 1.03) + 8;
     // 高度 = 行数 × 字号 × 行距 + 行间距
     const textHeight = lines * fontSize * lineHeight + (lines > 1 ? fontSize * (lineHeight - 1) : 0);
 
