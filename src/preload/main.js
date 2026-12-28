@@ -20,7 +20,7 @@ contextBridge.exposeInMainWorld('readlite', {
   quitApp: () => ipcRenderer.invoke('quit-app'),
 
   on: (channel, cb) => {
-    const valid = ['file:load', 'state:play', 'state:click-through'];
+    const valid = ['file:load', 'reading:progress', 'state:play', 'state:click-through'];
     if (valid.includes(channel)) ipcRenderer.on(channel, (e, d) => cb(d));
   }
 });

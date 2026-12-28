@@ -135,6 +135,26 @@
     });
   }
 
+  const progressBar = document.getElementById("reading-progress");
+  const progressLabel = document.getElementById("reading-percent");
+  let totalChars = 0;
+
+  function showProgress({ offset, total }) {
+    totalChars = total;
+    progressBar.disabled = total < 2;
+    const percent = total > 1 ? 100 * (offset || 0) / (total - 1) : 0;
+    progressBar.value = Math.max(0, Math.min(100, percent)).toFixed(1);
+    progressLabel.textContent = progressBar.value + "%";
+  }
+
+  progressBar.addEventListener("input", () => {
+    progressLabel.textContent = progressBar.value + "%";
+  });
+  progressBar.addEventListener("change", () => {
+    if (totalChars > 1) api.jumpToOffset(Math.round((totalChars - 1) * progressBar.value / 100));
+  });
+  api.on("reading:progress", showProgress);
+
   // ---- 表单绑定 ----
   async function loadForm() {
     const s = await api.getSettings();
@@ -176,8 +196,10 @@
 
   async function refreshFileInfoFromSettings(s) {
     const p = s.progress;
-    if (p && p.file) {
-      document.getElementById('file-info').innerHTML = `上次阅读：${(p.file || '').split(/[\\/]/).pop()}<br/>位置偏移：${p.offset || 0}`;
+    const info = await api.getFileInfo();
+    if (info?.filePath) {
+      refreshFileInfo(info);
+      showProgress({ offset: p?.offset, total: info.totalChars });
     }
   }
 

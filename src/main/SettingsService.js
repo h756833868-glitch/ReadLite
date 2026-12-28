@@ -64,6 +64,7 @@ const DEFAULT_SETTINGS = {
 
   // 最近文件与进度
   recentFiles: [],
+  fileProgress: {},
   progress: {
     file: null,
     chapter: null,

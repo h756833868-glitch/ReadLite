@@ -106,7 +106,10 @@ function setupIpc() {
 
   // ---- 阅读进度 ----
   ipcMain.handle('save-progress', (e, progress) => {
-    settingsService.set('progress', progress);
+    const file = reader.filePath;
+    if (!file || progress.file !== file) return false;
+    settingsService.setAll({ progress, fileProgress: { [file]: progress } });
+    main.send('reading:progress', { offset: progress.offset, total: reader.totalChars });
     return true;
   });
   ipcMain.handle('add-bookmark', (e, bm) => {
@@ -173,10 +176,10 @@ function openFile(filePath) {
     settingsService.set('recentFiles', recent);
 
     // 重置进度到文件开头（若上次读过此文件则恢复）
-    const saved = settingsService.get().progress;
-    const resume = (saved && saved.file === filePath) ? saved : {
+    const { progress: saved, fileProgress } = settingsService.get();
+    const resume = fileProgress?.[filePath] || (saved?.file === filePath ? saved : {
       file: filePath, chapter: null, paragraph: 0, offset: 0
-    };
+    });
     settingsService.set('progress', resume);
 
     // 通知悬浮窗加载
@@ -186,6 +189,8 @@ function openFile(filePath) {
       progress: resume
     });
     floating.show();
+    main.send('file:load', { info });
+    main.send('reading:progress', { offset: resume.offset, total: info.totalChars });
     return info;
   } catch (e) {
     console.error('[ReadLite] 打开文件失败:', e.message);
