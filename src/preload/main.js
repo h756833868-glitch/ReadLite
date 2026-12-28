@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('readlite', {
   getFileInfo: () => ipcRenderer.invoke('get-file-info'),
   listFonts: () => ipcRenderer.invoke('fonts:list'),
   importFonts: () => ipcRenderer.invoke('fonts:import'),
+  getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   getSettings: () => ipcRenderer.invoke('get-settings'),
   updateSettings: (section, values) => ipcRenderer.invoke('update-settings', section, values),
   saveProgress: (progress) => ipcRenderer.invoke('save-progress', progress),

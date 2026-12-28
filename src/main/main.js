@@ -75,6 +75,7 @@ function init() {
 }
 
 function setupIpc() {
+  ipcMain.handle('get-app-version', () => app.getVersion());
   ipcMain.handle('fonts:list', () => fonts.list());
   ipcMain.handle('fonts:read', (_event, id) => fonts.read(id));
   ipcMain.handle('fonts:import', async (event) => {

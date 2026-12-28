@@ -359,6 +359,9 @@
   });
 
   // 初始化
+  api.getAppVersion().then(version => {
+    document.getElementById('app-version').textContent = '版本 ' + version;
+  }).catch(error => console.warn('[ReadLite] 无法读取版本号', error));
   loadForm();
   loadChapters();
   loadBookmarks();
