@@ -39,6 +39,9 @@ function init() {
     if (b) settingsService.set('window', { x: b.x, y: b.y, width: b.width, height: b.height });
   };
   main = new MainWindow();
+  for (const event of ['show', 'hide']) {
+    floating.win.on(event, () => main.send('state:floating-visible', floating.win.isVisible()));
+  }
 
   setupIpc();
   setupHotkeys();
@@ -82,6 +85,7 @@ function setupIpc() {
   });
 
   // ---- 悬浮窗控制 ----
+  ipcMain.handle('get-floating-visible', () => floating.win.isVisible());
   ipcMain.handle('toggle-hide', () => toggleHide());
   ipcMain.handle('toggle-play', () => togglePlay());
   ipcMain.handle('toggle-click-through', () => {

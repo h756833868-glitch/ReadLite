@@ -15,12 +15,13 @@ contextBridge.exposeInMainWorld('readlite', {
   getBookmarks: () => ipcRenderer.invoke('get-bookmarks'),
   addBookmark: (bm) => ipcRenderer.invoke('add-bookmark', bm),
   removeBookmark: (key) => ipcRenderer.invoke('remove-bookmark', key),
+  getFloatingVisible: () => ipcRenderer.invoke('get-floating-visible'),
   toggleHide: () => ipcRenderer.invoke('toggle-hide'),
   togglePlay: () => ipcRenderer.invoke('toggle-play'),
   quitApp: () => ipcRenderer.invoke('quit-app'),
 
   on: (channel, cb) => {
-    const valid = ['file:load', 'reading:progress', 'state:play', 'state:click-through'];
+    const valid = ['file:load', 'reading:progress', 'state:floating-visible', 'state:play', 'state:click-through'];
     if (valid.includes(channel)) ipcRenderer.on(channel, (e, d) => cb(d));
   }
 });

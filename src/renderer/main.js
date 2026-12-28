@@ -113,7 +113,17 @@
   }
 
   // 显示悬浮窗
-  document.getElementById('btn-show-float').addEventListener('click', () => api.toggleHide());
+  const floatingButton = document.getElementById('btn-show-float');
+  function showFloatingState(visible) {
+    floatingButton.dataset.visible = String(visible);
+    floatingButton.querySelector('.floating-state').textContent = visible ? '已显示' : '已隐藏';
+    floatingButton.title = visible ? '点击隐藏悬浮窗' : '点击显示悬浮窗';
+    floatingButton.setAttribute('aria-pressed', String(visible));
+    floatingButton.disabled = false;
+  }
+  api.on('state:floating-visible', showFloatingState);
+  api.getFloatingVisible().then(showFloatingState);
+  floatingButton.addEventListener('click', async () => showFloatingState(await api.toggleHide()));
 
   // 退出
   document.getElementById('btn-quit').addEventListener('click', () => api.quitApp());
