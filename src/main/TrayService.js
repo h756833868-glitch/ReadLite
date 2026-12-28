@@ -1,6 +1,6 @@
 // ReadLite - 系统托盘（主进程）
 
-const { Tray, Menu, nativeImage, app } = require('electron');
+const { Tray, Menu } = require('electron');
 const path = require('path');
 
 class TrayService {
@@ -11,34 +11,13 @@ class TrayService {
   }
 
   _create() {
-    // 生成一个简单的 16x16 图标（纯色方块，避免外部资源）
-    const icon = this._makeIcon();
-    this.tray = new Tray(icon);
-    this.tray.setToolTip('ReadLite - 悬浮阅读器');
+    this.tray = new Tray(path.join(__dirname, '..', 'assets', 'readlite.ico'));
+    this.tray.setToolTip('ReadLite · 悬浮阅读器');
     this._refreshMenu();
 
     this.tray.on('click', () => {
       this.callbacks.onShowHide();
     });
-  }
-
-  _makeIcon() {
-    // 用 PNG buffer 构造一个 16x16 蓝色圆点图标
-    const { nativeImage } = require('electron');
-    // 简单做法：读取同目录生成的 icon，若不存在则用空图标
-    const iconPath = path.join(__dirname, '..', '..', 'build', 'tray.png');
-    let img;
-    try {
-      img = nativeImage.createFromPath(iconPath);
-    } catch (e) {
-      img = nativeImage.createEmpty();
-    }
-    if (img.isEmpty()) {
-      // 兜底：内嵌一个 base64 PNG（16x16 蓝色方块）
-      const b64 = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIklEQVR4nGNkYPj/n4GBgYGJgYGBgYGJgYGBgYGJgYGBAQAJCACUqQDX6AAAAABJRU5ErkJggg==';
-      img = nativeImage.createFromDataURL('data:image/png;base64,' + b64);
-    }
-    return img;
   }
 
   _refreshMenu() {

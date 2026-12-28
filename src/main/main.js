@@ -14,6 +14,7 @@ let settingsService, reader, floating, main, hotkeys, tray;
 let playState = { playing: false };
 
 // 单实例锁
+if (process.platform === 'win32') app.setAppUserModelId('com.readlite.app');
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();

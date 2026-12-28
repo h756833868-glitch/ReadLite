@@ -1,6 +1,6 @@
 {
   "name": "readlite",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "description": "ReadLite - 隐蔽式悬浮 TXT 阅读器（提词器式）",
   "main": "src/main/main.js",
   "author": "ReadLite",
@@ -44,8 +44,7 @@
           ]
         }
       ],
-      "icon": "build/icon.ico",
-      "signAndEditExecutable": false
+      "icon": "src/assets/readlite.ico"
     },
     "portable": {
       "artifactName": "ReadLite-${version}-portable.exe"
@@ -56,7 +55,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "ReadLite",
+      "shortcutName": "ReadLite · 悬浮阅读器",
       "artifactName": "ReadLite-Setup-${version}.exe",
       "deleteAppDataOnUninstall": false,
       "installerLanguages": ["zh_CN", "en_US"],
