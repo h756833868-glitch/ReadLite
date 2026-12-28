@@ -18,7 +18,7 @@
   let singleLine = true;
   let locked = false;          // 位置锁定
   let transitionStyle = 'fade'; // none | fade | instant
-  let windowFocused = true;    // 窗口是否聚焦（用于滚轮翻页）
+  let windowFocused = document.hasFocus();    // 窗口是否聚焦（用于滚轮翻页）
   let activeTimer = null;      // 激活高亮淡出计时器
   let activateHighlight = false; // 点击激活时是否显示高亮边框
 
@@ -36,8 +36,6 @@
   let bookmarks = {};          // { key: {offset, title, time} }
 
   // 手动拖动状态
-  let dragging = false;
-  let dragStartX = 0, dragStartY = 0;
   let lastDragX = 0, lastDragY = 0;
 
   // DOM
@@ -570,52 +568,37 @@
 
   // ---- 手动拖动 + 点击激活（整个窗口空白区域均可拖动/点击） ----
   function bindDrag() {
-    const dragBar = document.getElementById('drag-bar');
-    const DRAG_THRESHOLD = 4; // 移动超过此像素视为拖动，否则视为点击
-
+    let pointer = null;
     let moved = false;
-
-    document.addEventListener('mousedown', (e) => {
-      if (clickThrough) return;
-      if (e.button !== 0) return;
-      if (locked) return; // 锁定位置时不拖动
-
-      dragging = true;
+    reader.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || clickThrough || pointer !== null) return;
+      if (locked) { activateWindow(); return; }
+      pointer = e.pointerId;
+      reader.setPointerCapture(pointer);
       moved = false;
-      dragStartX = e.screenX;
-      dragStartY = e.screenY;
       lastDragX = e.screenX;
       lastDragY = e.screenY;
-      body.style.cursor = 'move';
-      e.preventDefault();
     });
-
-    document.addEventListener('mousemove', (e) => {
-      if (!dragging) return;
+    reader.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pointer || locked || clickThrough) return;
       const dx = e.screenX - lastDragX;
       const dy = e.screenY - lastDragY;
-      const totalDx = e.screenX - dragStartX;
-      const totalDy = e.screenY - dragStartY;
-      if (Math.abs(totalDx) > DRAG_THRESHOLD || Math.abs(totalDy) > DRAG_THRESHOLD) {
-        moved = true;
-      }
-      if (moved && (dx !== 0 || dy !== 0)) {
-        api.moveWindowBy(dx, dy);
-        lastDragX = e.screenX;
-        lastDragY = e.screenY;
-      }
+      if (!moved && Math.hypot(dx, dy) < 3) return;
+      moved = true;
+      body.style.cursor = 'move';
+      if (dx || dy) api.moveWindowBy(dx, dy);
+      lastDragX = e.screenX;
+      lastDragY = e.screenY;
     });
-
-    document.addEventListener('mouseup', (e) => {
-      if (dragging) {
-        dragging = false;
-        body.style.cursor = '';
-        // 没有移动 = 一次"点击"，用于激活悬浮窗（启用滚轮）
-        if (!moved) {
-          activateWindow();
-        }
-      }
-    });
+    function endDrag(e) {
+      if (e.pointerId !== pointer) return;
+      pointer = null;
+      body.style.cursor = '';
+      if (e.type === 'pointerup' && !moved && !clickThrough) activateWindow();
+    }
+    reader.addEventListener('pointerup', endDrag);
+    reader.addEventListener('pointercancel', endDrag);
+    reader.addEventListener('lostpointercapture', endDrag);
   }
 
   // 激活悬浮窗：获得焦点 → 滚轮翻页可用，并显示激活视觉提示

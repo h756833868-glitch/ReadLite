@@ -1,6 +1,6 @@
 {
   "name": "readlite",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "ReadLite - 隐蔽式悬浮 TXT 阅读器（提词器式）",
   "main": "src/main/main.js",
   "author": "ReadLite",
