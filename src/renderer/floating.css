@@ -101,7 +101,6 @@ body.locked #drag-bar::after { display: none; }
 /* 仅当需要描边（透明背景、且文字偏浅）时启用，用 1px 轻量描边 */
 .line > span {
   display: inline-block;
-  transform-origin: center;
 }
 
 .line.outlined {

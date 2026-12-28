@@ -24,6 +24,7 @@
 
   // 当前阅读位置（字符偏移）
   let charOffset = 0;
+  const backOffsets = [];
 
   // 动画
   let rafId = null;
@@ -243,8 +244,13 @@
   }
 
   function setReadingOffset(offset) {
-    charOffset = Math.max(0, Math.min(Math.floor(offset || 0), Math.max(0, text.length - 1)));
-    if (charOffset > 0 && isLowSurrogate(charOffset)) charOffset--;
+    charOffset = normalizeOffset(Math.min(offset || 0, Math.max(0, text.length - 1)));
+    backOffsets.length = 0;
+  }
+
+  function normalizeOffset(offset) {
+    const start = Math.max(0, Math.floor(offset));
+    return start > 0 && isLowSurrogate(start) ? start - 1 : start;
   }
 
   function isLowSurrogate(offset) {
@@ -266,22 +272,41 @@
   }
 
   function setLineText(line, content) {
+    line.firstElementChild.textContent = content;
+  }
+
+  function lineEnd(line, start, count) {
     const span = line.firstElementChild;
-    span.textContent = content;
-    span.style.transform = '';
-    const width = span.getBoundingClientRect().width;
-    if (width > line.clientWidth && line.clientWidth > 0) {
-      span.style.transform = 'scaleX(' + line.clientWidth / width + ')';
+    const original = span.textContent;
+    let low = 1;
+    let high = count;
+    let end = advanceOffset(start, count > 0 ? 1 : 0);
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const candidate = advanceOffset(start, middle);
+      span.textContent = text.slice(start, candidate);
+      if (span.getBoundingClientRect().width <= line.clientWidth) {
+        end = candidate;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
     }
+    span.textContent = original;
+    return end;
+  }
+
+  function screenBounds(start) {
+    const limit = getScreenLength();
+    const middle = lineEnd(line1, start, Math.min(getCharsPerLine(), limit));
+    const used = Array.from(text.slice(start, middle)).length;
+    const end = singleLine ? middle : lineEnd(line2, middle, Math.min(getCharsPerLine(), limit - used));
+    return { middle, end };
   }
 
   function renderLines(offset) {
-    let start = Math.max(0, Math.floor(offset));
-    if (start > 0 && isLowSurrogate(start)) start--;
-    const screenLength = getScreenLength();
-    const firstLineLength = Math.min(getCharsPerLine(), screenLength);
-    const middle = advanceOffset(start, firstLineLength);
-    const end = advanceOffset(middle, screenLength - firstLineLength);
+    const start = normalizeOffset(offset);
+    const { middle, end } = screenBounds(start);
     setLineText(line1, text.slice(start, middle));
     setLineText(line2, text.slice(middle, end));
   }
@@ -380,19 +405,27 @@
 
   function turnPage(forward) {
     if (!text) return false;
-    let start = Math.floor(charOffset);
-    if (start > 0 && isLowSurrogate(start)) start--;
-    let target = start;
-    const length = getScreenLength();
+    const start = normalizeOffset(charOffset);
+    let target;
     if (forward) {
-      target = advanceOffset(start, length);
+      target = screenBounds(start).end;
       if (target >= text.length) return false;
+      backOffsets.push({ start, end: target });
     } else {
-      for (let remaining = length; remaining > 0 && target > 0; remaining--) {
-        target--;
-        if (target > 0 && isLowSurrogate(target)) target--;
+      if (start === 0) return false;
+      const previous = backOffsets.at(-1);
+      if (previous?.end === start && screenBounds(previous.start).end === start) {
+        target = backOffsets.pop().start;
+      } else {
+        backOffsets.length = 0;
+        target = start - 1;
+        let candidate = start;
+        for (let i = 0; i < getScreenLength() && candidate > 0; i++) {
+          candidate = normalizeOffset(candidate - 1);
+          const end = screenBounds(candidate).end;
+          if (end >= start) target = candidate;
+        }
       }
-      if (target === start) return false;
     }
     stopAnimation();
     charOffset = target;

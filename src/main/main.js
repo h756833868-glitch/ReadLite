@@ -237,7 +237,7 @@ function applySettings(section, values) {
   if (section === 'text') {
     floating.send('settings:text', merged);
     // 字号/字间距变化时自动适配尺寸
-    if ('fontSize' in values || 'letterSpacing' in values) floating.autoFit();
+    if ('fontSize' in values || 'letterSpacing' in values || 'lineHeight' in values) floating.autoFit();
   }
   if (section === 'reading') {
     floating.send('settings:reading', merged);
