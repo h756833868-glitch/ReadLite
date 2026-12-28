@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>ReadLite 悬浮窗</title>
+  <link rel="stylesheet" href="floating.css" />
+</head>
+<body>
+  <!-- 顶部拖动条（鼠标悬停显示） -->
+  <div id="drag-bar"></div>
+
+  <!-- 阅读文本容器 -->
+  <div id="reader">
+    <div id="scroll-view">
+      <div id="line1" class="line"></div>
+      <div id="line2" class="line"></div>
+    </div>
+  </div>
+
+  <!-- 状态提示 -->
+  <div id="status-tip"></div>
+
+  <script src="floating.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+/node_modules/
+/dist/
+/test/userdata/
+/build/installer-password.nsh.bak
+/docs/使用说明.md
+.env
+.env.*
+*.log
