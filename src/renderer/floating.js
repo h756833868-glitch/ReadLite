@@ -117,6 +117,25 @@
     updateOutline();
   }
 
+  const importedFonts = new Map();
+
+  function loadImportedFont(id) {
+    if (!importedFonts.has(id)) {
+      const loading = api.readFont(id).then(async bytes => {
+        if (!bytes) throw new Error('字体文件不存在');
+        const face = new FontFace(id, Uint8Array.from(bytes));
+        await face.load();
+        document.fonts.add(face);
+      }).catch(error => {
+        importedFonts.delete(id);
+        console.warn('[ReadLite] 无法加载字体', error);
+        return false;
+      });
+      importedFonts.set(id, loading);
+    }
+    return importedFonts.get(id);
+  }
+
   function applyTextSettings(t) {
     // 防御：保留旧值，避免部分更新导致回退默认
     const cur = (settings && settings.text) || {};
@@ -138,7 +157,7 @@
 
     const lineHeightPx = Math.round(fontSize * lineHeight) + 'px';
     [line1, line2].forEach(el => {
-      el.style.fontFamily = fontFamily;
+      el.style.fontFamily = fontFamily.startsWith('readlite-font-') ? 'Microsoft YaHei, sans-serif' : fontFamily;
       el.style.fontSize = fontSize + 'px';
       el.style.lineHeight = lineHeightPx;
       el.style.letterSpacing = letterSpacing + 'px';
@@ -147,6 +166,14 @@
     // 行间距用 gap 控制
     scrollView.style.rowGap = Math.round(fontSize * (lineHeight - 1)) + 'px';
 
+    if (fontFamily.startsWith('readlite-font-')) {
+      loadImportedFont(fontFamily).then(loaded => {
+        if (settings.text.fontFamily !== fontFamily) return;
+        if (loaded === false) { showTip('字体无法加载，已使用默认字体'); return; }
+        for (const line of [line1, line2]) line.style.fontFamily = fontFamily + ', "Microsoft YaHei", sans-serif';
+        render();
+      });
+    }
     updateOutline();
   }
 

@@ -12,7 +12,7 @@ class TrayService {
 
   _create() {
     this.tray = new Tray(path.join(__dirname, '..', 'assets', 'readlite.ico'));
-    this.tray.setToolTip('ReadLite · 悬浮阅读器');
+    this.tray.setToolTip('ReadLite');
     this._refreshMenu();
 
     this.tray.on('click', () => {

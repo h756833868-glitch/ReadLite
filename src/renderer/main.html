@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
-  <title>ReadLite · 悬浮阅读器</title>
+  <title>ReadLite</title>
   <link rel="stylesheet" href="main.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="title">ReadLite <span class="sub">悬浮阅读器</span></div>
+    <div class="title">ReadLite</div>
     <div class="topbar-actions">
       <button id="btn-open" class="btn primary">📂 打开 TXT</button>
       <button id="btn-show-float" class="btn floating-toggle" type="button" aria-pressed="false" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="M3 3l18 18"/></svg><span>悬浮窗</span><strong class="floating-state">读取中</strong></button>
@@ -67,7 +67,7 @@
           </div>
         </div>
         <div class="field">
-          <label>字体</label>
+          <label for="font-family">字体</label>
           <select id="font-family">
             <option>Microsoft YaHei</option>
             <option>SimSun</option>
@@ -76,7 +76,12 @@
             <option>FangSong</option>
             <option>Arial</option>
             <option>Consolas</option>
+            <option>Segoe UI</option>
+            <option>Georgia</option>
+            <option>Times New Roman</option>
           </select>
+          <button class="btn" id="import-fonts" type="button">导入字体文件</button>
+          <span id="font-import-status" role="status"></span>
         </div>
         <div class="field">
           <label>字号 <span id="fontsize-val">30</span>px</label>

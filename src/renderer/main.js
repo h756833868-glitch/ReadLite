@@ -174,7 +174,7 @@
     const single = w.singleLine !== false;
     document.querySelector(`input[name="lines"][value="${single ? 'single' : 'double'}"]`).checked = true;
 
-    document.getElementById('font-family').value = t.fontFamily || 'Microsoft YaHei';
+    await loadFonts(t.fontFamily);
     document.getElementById('font-size').value = t.fontSize || 30;
     document.getElementById('fontsize-val').textContent = t.fontSize || 30;
     document.getElementById('text-color').value = t.color || '#ffffff';
@@ -218,6 +218,40 @@
     el.addEventListener('change', () => {
       api.updateSettings('window', { singleLine: el.value === 'single' });
     });
+  });
+
+  async function loadFonts(selected) {
+    const list = document.getElementById('font-family');
+    list.querySelector('optgroup')?.remove();
+    const imported = await api.listFonts();
+    if (imported.length > 0) {
+      const group = document.createElement('optgroup');
+      group.label = '已导入';
+      for (const font of imported) group.append(new Option(font.name, font.id));
+      list.append(group);
+    }
+    list.value = Array.from(list.options).some(option => option.value === selected) ? selected : 'Microsoft YaHei';
+  }
+
+  document.getElementById('import-fonts').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const status = document.getElementById('font-import-status');
+    button.disabled = true;
+    try {
+      const result = await api.importFonts();
+      if (!result) return;
+      const list = document.getElementById('font-family');
+      await loadFonts(list.value);
+      const messages = [];
+      if (result.added) messages.push('已导入 ' + result.added + ' 款');
+      if (result.duplicates) messages.push('已存在 ' + result.duplicates + ' 款');
+      if (result.failed.length) messages.push('无法导入：' + result.failed.join('、'));
+      status.textContent = messages.join('。');
+    } catch {
+      status.textContent = '导入失败，请重试。';
+    } finally {
+      button.disabled = false;
+    }
   });
 
   // 字体

@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('readlite', {
   openFile: () => ipcRenderer.invoke('open-file-dialog'),
   openFileByPath: (p) => ipcRenderer.invoke('open-file-path', p),
   getFileInfo: () => ipcRenderer.invoke('get-file-info'),
+  listFonts: () => ipcRenderer.invoke('fonts:list'),
+  importFonts: () => ipcRenderer.invoke('fonts:import'),
   getSettings: () => ipcRenderer.invoke('get-settings'),
   updateSettings: (section, values) => ipcRenderer.invoke('update-settings', section, values),
   saveProgress: (progress) => ipcRenderer.invoke('save-progress', progress),

@@ -3,6 +3,7 @@
 
 const { app, ipcMain, dialog, screen } = require('electron');
 const path = require('path');
+const { FontLibrary } = require('./FontLibrary');
 const { SettingsService } = require('./SettingsService');
 const { TxtReaderService } = require('./TxtReaderService');
 const { FloatingWindow } = require('./FloatingWindow');
@@ -11,6 +12,7 @@ const { HotkeyManager } = require('./HotkeyManager');
 const { TrayService } = require('./TrayService');
 
 let settingsService, reader, floating, main, hotkeys, tray;
+let fonts;
 let playState = { playing: false };
 
 // 单实例锁
@@ -33,6 +35,7 @@ function init() {
   settingsService = new SettingsService();
   settingsService.load();
   reader = new TxtReaderService();
+  fonts = new FontLibrary(app.getPath('userData'));
 
   floating = new FloatingWindow(settingsService.get());
   // 拖动/缩放结束时立即持久化窗口位置与尺寸
@@ -72,6 +75,18 @@ function init() {
 }
 
 function setupIpc() {
+  ipcMain.handle('fonts:list', () => fonts.list());
+  ipcMain.handle('fonts:read', (_event, id) => fonts.read(id));
+  ipcMain.handle('fonts:import', async (event) => {
+    if (event.sender !== main.win.webContents) return null;
+    const selection = await dialog.showOpenDialog(main.win, {
+      title: '导入字体文件',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: '字体', extensions: ['ttf', 'otf', 'woff', 'woff2'] }]
+    });
+    if (selection.canceled) return null;
+    return fonts.importFiles(selection.filePaths);
+  });
   // ---- 文件 ----
   ipcMain.handle('open-file-dialog', async () => {
     return openFileDialog();

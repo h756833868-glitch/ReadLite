@@ -55,7 +55,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "ReadLite · 悬浮阅读器",
+      "shortcutName": "ReadLite",
       "artifactName": "ReadLite-Setup-${version}.exe",
       "deleteAppDataOnUninstall": false,
       "installerLanguages": ["zh_CN", "en_US"],

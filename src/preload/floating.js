@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('readlite', {
   toggleClickThrough: () => ipcRenderer.invoke('toggle-click-through'),
   setOpacity: (op) => ipcRenderer.invoke('set-opacity', op),
   saveProgress: (progress) => ipcRenderer.invoke('save-progress', progress),
+  readFont: (id) => ipcRenderer.invoke('fonts:read', id),
   getSettings: () => ipcRenderer.invoke('get-settings'),
   updateSettings: (section, values) => ipcRenderer.invoke('update-settings', section, values),
   getText: () => ipcRenderer.invoke('get-text'),

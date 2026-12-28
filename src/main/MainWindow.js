@@ -17,7 +17,7 @@ class MainWindow {
       resizable: true,
       autoHideMenuBar: true,
       show: false,
-      title: 'ReadLite · 悬浮阅读器',
+      title: 'ReadLite',
       icon: path.join(__dirname, '..', 'assets', 'readlite.ico'),
       backgroundColor: '#f5f6f8',
       webPreferences: {
