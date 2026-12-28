@@ -74,16 +74,18 @@
         info = { chapters: chapters };
         bookmarks = (await api.getBookmarks()) || {};
         const prog = settings.progress;
+        info.filePath = prog?.file;
         setReadingOffset(prog?.offset);
-        render();
         renderChapterList();
       }
+      render();
     } catch (err) {
       // 兜底：任何初始化错误都不应导致"文字不显示 + 按钮全部失效"
       console.error('[floating] init 失败:', err);
       bindControls();
       bindEvents();
       try {
+        body.classList.add('empty');
         setLineText(line1, '拖入 TXT 文件开始阅读');
       } catch (e) {}
     }
@@ -214,10 +216,12 @@
   // ---- 渲染 ----
   function render() {
     if (!text) {
+      body.classList.add('empty');
       setLineText(line1, '拖入 TXT 文件开始阅读');
       setLineText(line2, '');
       return;
     }
+    body.classList.remove('empty');
     if (mode === 'page') {
       renderLines(charOffset);
     } else if (mode === 'vertical') {

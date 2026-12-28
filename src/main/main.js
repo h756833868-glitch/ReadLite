@@ -59,6 +59,7 @@ function init() {
 
   // 恢复上次阅读进度
   restoreProgress();
+  if (!reader.getText()) main.show();
 
   // 启动时根据设置自动适配窗口尺寸（若开启 autoFit）
   setTimeout(() => floating.autoFit(), 200);
@@ -184,6 +185,7 @@ function openFile(filePath) {
       text: reader.getText(),
       progress: resume
     });
+    floating.show();
     return info;
   } catch (e) {
     console.error('[ReadLite] 打开文件失败:', e.message);
@@ -195,12 +197,7 @@ function restoreProgress() {
   const saved = settingsService.get().progress;
   if (saved && saved.file) {
     try {
-      const info = reader.readFile(saved.file);
-      floating.send('file:load', {
-        info,
-        text: reader.getText(),
-        progress: saved
-      });
+      reader.readFile(saved.file);
       console.log('[ReadLite] 恢复阅读进度:', saved.file, 'offset=', saved.offset);
     } catch (e) {
       console.error('[ReadLite] 恢复进度失败:', e.message);
